@@ -1,0 +1,10 @@
+# 大数据文件 - 超过 GitHub 限制
+Datasets/Activity Logs/
+Datasets/Journals/TravelJournal.csv
+Datasets/Journals/SocialNetwork.csv
+Datasets/Journals/FinancialJournal.csv
+Datasets/Journals/CheckinJournal.csv
+
+# 系统文件
+.DS_Store
+.ipynb_checkpoints/

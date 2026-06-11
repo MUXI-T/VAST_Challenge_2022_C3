@@ -64,11 +64,16 @@ const Overview = (() => {
         document.getElementById("kpi-health-trend").innerHTML =
             `对比 ${first}: ${fmtPct((healthNow-healthStart)/healthStart)}`;
 
-        const turnoverNow = avgMonth(last, "turnoverRate");
+        // KPI 卡片：平均流动率（13 月全分析窗口 2022-04 ~ 2023-04）
+        // 不取最后一月是因为 2022-05 之后 12 个月流动率均为 0，
+        // 仅看最后一月会得到 0.0% 这种有误导性的数值；
+        // 改为 13 月整体平均，更能反映 Engagement 市的真实流动水平
+        const monthsInWindow = months.filter(m => m >= first && m <= last);
+        const turnoverAll = monthsInWindow.reduce((s, m) => s + avgMonth(m, "turnoverRate"), 0) / monthsInWindow.length;
         const turnoverStart = avgMonth(first, "turnoverRate");
-        document.getElementById("kpi-turnover").textContent = (turnoverNow*100).toFixed(1) + "%";
+        document.getElementById("kpi-turnover").textContent = (turnoverAll*100).toFixed(2) + "%";
         document.getElementById("kpi-turnover-trend").innerHTML =
-            `对比 ${first}: ${fmtPct((turnoverNow-turnoverStart)/(turnoverStart||1))}`;
+            `对比 ${first} (${(turnoverStart*100).toFixed(1)}%): ${fmtPct((turnoverAll-turnoverStart)/(turnoverStart||1))}`;
 
         const dFirst = d.find(x => x.month === first) || d[1] || d[0];
         const dLast = d.find(x => x.month === last) || d[d.length-1];

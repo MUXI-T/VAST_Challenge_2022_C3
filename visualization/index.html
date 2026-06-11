@@ -129,6 +129,12 @@
                 <div class="chart-box">
                     <div class="chart-title">🎯 繁荣度 × 流动率 象限分析</div>
                     <div class="chart-canvas" id="chart-q1-quadrant"></div>
+                    <div style="margin-top: 8px; padding: 8px 10px; font-size: 12px; line-height: 1.6; color: #a0a8be; background: rgba(42,54,86,0.25); border-left: 3px solid #4f8cff; border-radius: 4px;">
+                        注：图中未显示 15 家流动率异常偏高的离群点（流动率 &gt; 30%）。
+                        这 15 家中 <b style="color:#fbbf24">14 家位于"衰退·高流动"象限</b>（繁荣度 &lt; 0.45、流动率 31% ~ 400%），
+                        仅 1 家（E438）位于"繁荣·高流动"象限。
+                        若将这些极端点一起绘制，会压缩坐标轴使主流区间的散点变化难以观察，因此默认排除。
+                    </div>
                 </div>
                 <div class="chart-box">
                     <div class="chart-title">📊 各类型企业繁荣度对比</div>

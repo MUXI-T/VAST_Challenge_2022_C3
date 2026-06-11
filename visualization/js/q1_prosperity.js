@@ -166,17 +166,27 @@ const Q1Prosperity = (() => {
         // 按企业平均
         const employerSummary = aggregateByEmployer();
 
-        const points = employerSummary.map(d => {
-            const bizColor = Utils.BIZTYPE_COLORS[d.businessType] || Utils.COLORS.primary;
-            return {
+        // 把数据按 businessType 拆成多个 series，才能让图例显示对应颜色
+        // 顺序按 BIZTYPE_COLORS 中定义的固定顺序排列，保证图例位置稳定
+        const seriesByType = Object.keys(Utils.BIZTYPE_COLORS).map(type => ({
+            type: "scatter",
+            name: type,
+            data: [],
+            symbolSize: (val) => Math.max(8, Math.sqrt(val[2]) * 6),
+            itemStyle: { color: Utils.BIZTYPE_COLORS[type], opacity: 0.75 },
+            emphasis: { itemStyle: { borderColor: "#fff", borderWidth: 2, opacity: 1 } }
+        }));
+        const seriesIndex = new Map(Object.keys(Utils.BIZTYPE_COLORS).map((t, i) => [t, i]));
+        employerSummary.forEach(d => {
+            const idx = seriesIndex.has(d.businessType) ? seriesIndex.get(d.businessType) : 0;
+            seriesByType[idx].data.push({
                 name: "E" + d.employerId,
-                value: [d.avgProsperity, d.avgTurnover * 100, d.avgEmployees, d.businessType],
-                itemStyle: { color: bizColor, opacity: 0.75 }
-            };
+                value: [d.avgProsperity, d.avgTurnover * 100, d.avgEmployees, d.businessType]
+            });
         });
 
         c.setOption({
-            grid: { top: 40, bottom: 60, left: 60, right: 30 },
+            grid: { top: 60, bottom: 60, left: 60, right: 30 },
             tooltip: {
                 trigger: "item",
                 formatter: (p) => {
@@ -188,9 +198,12 @@ const Q1Prosperity = (() => {
                 }
             },
             legend: {
-                top: 5,
+                top: 10,
                 data: Object.keys(Utils.BIZTYPE_COLORS),
-                textStyle: { color: "#a0a8be", fontSize: 11 }
+                textStyle: { color: "#a0a8be", fontSize: 11 },
+                itemWidth: 14,
+                itemHeight: 10,
+                itemGap: 14
             },
             xAxis: {
                 type: "value",
@@ -205,13 +218,10 @@ const Q1Prosperity = (() => {
                 name: "流动率(%)",
                 min: 0, max: 30,
             },
-            series: [{
+            series: seriesByType.concat([{
+                // 单独一条 series 仅用于绘制 X 轴中位线
                 type: "scatter",
-                data: points,
-                symbolSize: (val) => Math.max(8, Math.sqrt(val[2]) * 6),
-                emphasis: {
-                    itemStyle: { borderColor: "#fff", borderWidth: 2, opacity: 1 }
-                },
+                data: [],
                 markLine: {
                     silent: true,
                     symbol: "none",
@@ -220,16 +230,22 @@ const Q1Prosperity = (() => {
                         { xAxis: 0.45, label: { formatter: "繁荣度中位", color: "#4f8cff" } }
                     ]
                 }
-            }]
+            }])
         });
 
         // 添加象限注释
+        // X 轴：繁荣度（低→高 = 左→右）；Y 轴：流动率（低→高 = 下→上）
+        // 因此 4 个象限的语义为：
+        //   左上(低繁荣·高流动)= 衰退·高流动 ⚠️
+        //   右上(高繁荣·高流动)= 繁荣·高流动 💎
+        //   左下(低繁荣·低流动)= 衰退·稳定 😐
+        //   右下(高繁荣·低流动)= 繁荣·稳定 ⭐
         c.setOption({
             graphic: [
-                { type: "text", left: 80, top: 50, style: { text: "💎 繁荣·高流动", fill: "#fbbf24", fontSize: 11 } },
-                { type: "text", right: 100, top: 50, style: { text: "⭐ 繁荣·稳定", fill: "#4ade80", fontSize: 11 } },
-                { type: "text", left: 80, bottom: 80, style: { text: "⚠️ 衰退·高流动", fill: "#f87171", fontSize: 11 } },
-                { type: "text", right: 100, bottom: 80, style: { text: "😐 衰退·稳定", fill: "#6b7290", fontSize: 11 } },
+                { type: "text", left: 80, top: 50,  style: { text: "⚠️ 衰退·高流动", fill: "#f87171", fontSize: 11 } },
+                { type: "text", right: 100, top: 50,  style: { text: "💎 繁荣·高流动", fill: "#fbbf24", fontSize: 11 } },
+                { type: "text", left: 80, bottom: 80, style: { text: "😐 衰退·稳定",   fill: "#6b7290", fontSize: 11 } },
+                { type: "text", right: 100, bottom: 80, style: { text: "⭐ 繁荣·稳定",   fill: "#4ade80", fontSize: 11 } },
             ]
         });
     }

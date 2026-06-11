@@ -1,0 +1,28 @@
+{
+  "name": "work4-vast-mc3",
+  "version": "1.0.0",
+  "private": true,
+  "description": "VAST Challenge 2022 MC3 course project helpers for QA and screenshot automation.",
+  "scripts": {
+    "qa:test-static": "node tools/qa/test_static.js",
+    "qa:test-page": "node tools/qa/test_visualization.js",
+    "qa:test-page:v2": "node tools/qa/test_v2.js",
+    "qa:test-page:v3": "node tools/qa/test_v3.js",
+    "screenshots:full": "node tools/screenshots/screenshot.js",
+    "screenshots:crop": "python tools/screenshots/crop_screenshots.py"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=9.0.0"
+  },
+  "os": [
+    "win32",
+    "darwin",
+    "linux"
+  ],
+  "dependencies": {
+    "echarts": "^5.4.3",
+    "puppeteer": "^25.1.0",
+    "puppeteer-core": "^25.1.0"
+  }
+}

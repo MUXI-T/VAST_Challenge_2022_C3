@@ -1,0 +1,1 @@
+{"minX":-4713.60847690511,"maxX":2630.0,"minY":32.60989190485245,"maxY":7836.545593061912,"imageWidth":1076,"imageHeight":1144,"yAxisInverted":true,"derivation":{"source":"app-aligned full-image projection","note":"Project raw x/y directly onto the full BaseMap.png extent without inner-content offsets."}}

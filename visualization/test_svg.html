@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>SVG 调试测试</title>
+<style>
+  .map {
+    width: 600px;
+    aspect-ratio: 1076 / 1144;
+    padding: 0;
+    background: #0d1421;
+    overflow: hidden;
+  }
+  .status { color: #fff; font-family: monospace; padding: 8px; }
+</style>
+</head>
+<body>
+<div class="status" id="status">加载中…</div>
+<div class="map" id="map"></div>
+<script>
+const log = (msg) => {
+  const s = document.getElementById("status");
+  s.innerHTML += "<br>[" + new Date().toLocaleTimeString() + "] " + msg;
+  console.log(msg);
+};
+
+log("test page loaded");
+try {
+  const map = document.getElementById("map");
+  log("map element: " + !!map);
+
+  // 测试 1: 直接 innerHTML 注入 SVG
+  const svgStr = `<svg viewBox="0 0 1076 1144" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%;height:auto;cursor:default">
+    <defs>
+      <filter id="t-glow" x="-50%" y="-50%" width="200%" height="200%">
+        <feGaussianBlur stdDeviation="3" result="b"/>
+        <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+    </defs>
+    <image href="BaseMap.png" x="0" y="0" width="1076" height="1144" preserveAspectRatio="none"/>
+    <g id="t-dots"></g>
+  </svg>`;
+  log("svg string length: " + svgStr.length);
+  map.innerHTML = svgStr;
+  log("innerHTML set");
+
+  const svg = map.querySelector("svg");
+  log("svg found: " + !!svg);
+  if (svg) {
+    log("svg viewBox: " + svg.getAttribute("viewBox"));
+    log("svg child count: " + svg.childNodes.length);
+  }
+
+  const img = map.querySelector("image");
+  log("image element found: " + !!img);
+  if (img) {
+    log("image href: " + img.getAttribute("href"));
+    log("image xlink:href: " + img.getAttribute("xlink:href"));
+    log("image href.baseVal: " + (img.href && img.href.baseVal));
+    // 监听 image load
+    img.addEventListener("load", () => log("✓ BaseMap.png loaded via image element"));
+    img.addEventListener("error", (e) => log("✗ BaseMap.png ERROR via image element: " + JSON.stringify(e)));
+  }
+
+  // 测试 2: 在 dots 层画一个 circle
+  const dots = map.querySelector("#t-dots");
+  if (dots) {
+    const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    c.setAttribute("cx", 538);
+    c.setAttribute("cy", 572);
+    c.setAttribute("r", 20);
+    c.setAttribute("fill", "red");
+    dots.appendChild(c);
+    log("red test circle added");
+  }
+
+  // 测试 3: 直接 fetch BaseMap.png
+  fetch("BaseMap.png").then(r => {
+    log("fetch BaseMap.png status: " + r.status + " " + r.statusText);
+  }).catch(e => log("fetch BaseMap.png ERROR: " + e));
+
+  // 报告 SVG 渲染尺寸
+  setTimeout(() => {
+    const rect = map.getBoundingClientRect();
+    log("map container size: " + rect.width.toFixed(0) + " x " + rect.height.toFixed(0));
+    if (svg) {
+      const sRect = svg.getBoundingClientRect();
+      log("svg size: " + sRect.width.toFixed(0) + " x " + sRect.height.toFixed(0));
+      log("svg display: " + getComputedStyle(svg).display);
+    }
+  }, 500);
+} catch (e) {
+  log("JS ERROR: " + e.message);
+  log(e.stack);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+node_modules/
+.vscode/
+__pycache__/
+*.pyc
+*.pyo
+*.log
+*.bak
+screenshot_run.log
+test_edge.png
+visualization/test_screenshots/
+visualization/chart_boxes.json

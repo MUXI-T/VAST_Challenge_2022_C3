@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Engagement 市经济可视化分析系统 | VAST Challenge 2022 MC3</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+</head>
+<body>
+    <!-- 顶部头部 -->
+    <header class="app-header">
+        <div class="header-left">
+            <div class="logo">📊</div>
+            <div>
+                <h1>Engagement 市经济可视化分析系统</h1>
+                <p class="subtitle">VAST Challenge 2022 · Mini-Challenge 3 (Economic)</p>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="stat-pill">
+                <span class="stat-num" id="stat-employers">—</span>
+                <span class="stat-label">企业</span>
+            </div>
+            <div class="stat-pill">
+                <span class="stat-num" id="stat-residents">—</span>
+                <span class="stat-label">居民</span>
+            </div>
+            <div class="stat-pill">
+                <span class="stat-num" id="stat-months">—</span>
+                <span class="stat-label">月份</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- 导航标签 -->
+    <nav class="tab-nav">
+        <button class="tab-btn active" data-tab="overview">城市总览</button>
+        <button class="tab-btn" data-tab="q1">Q1 · 企业繁荣与衰退</button>
+        <button class="tab-btn" data-tab="q2">Q2 · 居民财务健康</button>
+        <button class="tab-btn" data-tab="q3">Q3 · 雇主健康与就业流动</button>
+    </nav>
+
+    <main class="app-main">
+
+        <!-- ==================== 城市总览 ==================== -->
+        <section class="tab-panel active" id="panel-overview">
+            <div class="panel-intro">
+                <h2>📍 Engagement 市经济运行总览</h2>
+                <p>本系统基于 1,011 位居民 15 个月（2022-03 ~ 2023-05）以及 251 家企业数据，
+                通过 <b>代理繁荣度</b>、<b>健康度</b>、<b>账户余额</b>、<b>人才流动</b> 四类指标，
+                系统回答 MC3 的三个核心问题。</p>
+            </div>
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-label">城市平均繁荣度</div>
+                    <div class="kpi-value" id="kpi-prosperity">—</div>
+                    <div class="kpi-trend" id="kpi-prosperity-trend">—</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">城市平均健康度</div>
+                    <div class="kpi-value" id="kpi-health">—</div>
+                    <div class="kpi-trend" id="kpi-health-trend">—</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">平均流动率</div>
+                    <div class="kpi-value" id="kpi-turnover">—</div>
+                    <div class="kpi-trend" id="kpi-turnover-trend">—</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">城市月均工资</div>
+                    <div class="kpi-value" id="kpi-wage">—</div>
+                    <div class="kpi-trend" id="kpi-wage-trend">—</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">城市月均净结余</div>
+                    <div class="kpi-value" id="kpi-savings">—</div>
+                    <div class="kpi-trend" id="kpi-savings-trend">—</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">累计跳槽次数</div>
+                    <div class="kpi-value" id="kpi-transitions">—</div>
+                    <div class="kpi-trend" id="kpi-transitions-trend">—</div>
+                </div>
+            </div>
+
+            <div class="chart-row two-col">
+                <div class="chart-box">
+                    <div class="chart-title">📈 城市整体繁荣度 / 健康度时间趋势</div>
+                    <div class="chart-canvas" id="chart-overview-trend"></div>
+                </div>
+                <div class="chart-box">
+                    <div class="chart-title">🏢 企业类型分布</div>
+                    <div class="chart-canvas" id="chart-overview-biztype"></div>
+                </div>
+            </div>
+
+            <div class="insight-box">
+                <h3>🔍 核心发现速览</h3>
+                <div class="insight-grid" id="overview-insights"></div>
+            </div>
+        </section>
+
+        <!-- ==================== Q1 企业繁荣与衰退 ==================== -->
+        <section class="tab-panel" id="panel-q1">
+            <div class="panel-intro">
+                <h2>🏢 Q1 · 哪些企业繁荣？哪些企业挣扎？</h2>
+                <p>由于原始数据不包含营业额，本研究构建 <b>代理繁荣度（ProsperityScore）</b>：
+                <code>0.20·岗位规模 + 0.20·员工规模 + 0.20·工资水平 + 0.15·岗位质量 + 0.15·增长 + 0.10·稳定性</code>，
+                并结合 <b>流动率</b>、<b>健康度</b>、<b>企业分类</b> 三类辅助指标，回答企业经济表现问题。</p>
+            </div>
+
+            <div class="chart-row two-col">
+                <div class="chart-box">
+                    <div class="chart-title">🥇 繁荣度 Top 15 企业</div>
+                    <div class="chart-canvas" id="chart-q1-top"></div>
+                </div>
+                <div class="chart-box">
+                    <div class="chart-title">📉 衰退企业 Bottom 15</div>
+                    <div class="chart-canvas" id="chart-q1-bottom"></div>
+                </div>
+            </div>
+
+            <div class="chart-row two-col">
+                <div class="chart-box">
+                    <div class="chart-title">🎯 繁荣度 × 流动率 象限分析</div>
+                    <div class="chart-canvas" id="chart-q1-quadrant"></div>
+                </div>
+                <div class="chart-box">
+                    <div class="chart-title">📊 各类型企业繁荣度对比</div>
+                    <div class="chart-canvas" id="chart-q1-biztype"></div>
+                </div>
+            </div>
+
+            <div class="chart-row two-col">
+                <div class="chart-box">
+                    <div class="chart-title">🗺️ 城市繁荣度地图（点大小=员工规模，颜色=繁荣度）</div>
+                    <div class="chart-canvas" id="chart-q1-map"></div>
+                </div>
+                <div class="chart-box">
+                    <div class="chart-title">🕸️ 单企业六维雷达图（点击地图或排名查看）</div>
+                    <div class="chart-canvas" id="chart-q1-radar"></div>
+                </div>
+            </div>
+
+            <div class="insight-box">
+                <h3>🔍 Q1 核心结论</h3>
+                <div class="insight-list" id="q1-insights"></div>
+            </div>
+        </section>
+
+        <!-- ==================== Q2 居民财务健康 ==================== -->
+        <section class="tab-panel" id="panel-q2">
+            <div class="panel-intro">
+                <h2>💰 Q2 · 居民财务健康如何演变？工资与生活成本对比如何？</h2>
+                <p>从 <b>个人月收入/支出/净结余</b>、<b>四类群体（学历×有孩）对比</b>、
+                <b>账户余额</b>、<b>财务状态（Stable/Unstable）</b> 四个维度回答居民财务健康问题。</p>
+            </div>
+
+            <div class="chart-row two-col">
+                <div class="chart-box">
+                    <div class="chart-title">💵 城市月均工资 vs 支出 vs 净结余</div>
+                    <div class="chart-canvas" id="chart-q2-cityfinance"></div>
+                </div>
+                <div class="chart-box">
+                    <div class="chart-title">📊 支出 / 收入比 & 储蓄率</div>
+                    <div class="chart-canvas" id="chart-q2-ratio"></div>
+                </div>
+            </div>
+
+            <div class="chart-row two-col">
+                <div class="chart-box">
+                    <div class="chart-title">👥 四类群体财务对比（堆叠柱状图）</div>
+                    <div class="chart-canvas" id="chart-q2-group"></div>
+                </div>
+                <div class="chart-box">
+                    <div class="chart-title">🎯 群体收入 vs 支出 散点</div>
+                    <div class="chart-canvas" id="chart-q2-groupscatter"></div>
+                </div>
+            </div>
+
+            <div class="chart-row two-col">
+                <div class="chart-box">
+                    <div class="chart-title">🏦 居民账户余额 & 状态变化</div>
+                    <div class="chart-canvas" id="chart-q2-balance"></div>
+                </div>
+                <div class="chart-box">
+                    <div class="chart-title">📋 财务状态占比（Unstable Ratio）</div>
+                    <div class="chart-canvas" id="chart-q2-status"></div>
+                </div>
+            </div>
+
+            <div class="chart-row one-col">
+                <div class="chart-box">
+                    <div class="chart-title">🌡️ 居民月净结余热力图（人 × 月）</div>
+                    <div class="chart-canvas" id="chart-q2-heatmap"></div>
+                </div>
+            </div>
+
+            <div class="insight-box">
+                <h3>🔍 Q2 核心结论</h3>
+                <div class="insight-list" id="q2-insights"></div>
+            </div>
+        </section>
+
+        <!-- ==================== Q3 雇主健康与就业流动 ==================== -->
+        <section class="tab-panel" id="panel-q3">
+            <div class="panel-intro">
+                <h2>🔄 Q3 · 雇主健康如何？哪些区域流动异常？</h2>
+                <p>从 <b>健康度</b>（员工规模+工资+增长+稳定+活跃度）、
+                <b>流动率</b>、<b>月度流入流出</b>、<b>城市间人才流动地图</b> 四个维度刻画就业市场。</p>
+            </div>
+
+            <div class="chart-row two-col">
+                <div class="chart-box">
+                    <div class="chart-title">🗺️ 城市人才流动地图（弧线=跳槽路径）</div>
+                    <div class="chart-canvas" id="chart-q3-flowmap"></div>
+                </div>
+                <div class="chart-box">
+                    <div class="chart-title">🎯 健康度 × 流动率 散点</div>
+                    <div class="chart-canvas" id="chart-q3-healthscatter"></div>
+                </div>
+            </div>
+
+            <div class="chart-row two-col">
+                <div class="chart-box">
+                    <div class="chart-title">📊 月度企业流入/流出趋势</div>
+                    <div class="chart-canvas" id="chart-q3-monthflow"></div>
+                </div>
+                <div class="chart-box">
+                    <div class="chart-title">🏢 健康度 Top 15 / 流失 Top 15</div>
+                    <div class="chart-canvas" id="chart-q3-healthrank"></div>
+                </div>
+            </div>
+
+            <div class="chart-row two-col">
+                <div class="chart-box">
+                    <div class="chart-title">🕸️ 跳槽类型与时序</div>
+                    <div class="chart-canvas" id="chart-q3-transitiontype"></div>
+                </div>
+                <div class="chart-box">
+                    <div class="chart-title">📅 跳槽时间分布</div>
+                    <div class="chart-canvas" id="chart-q3-transitiontime"></div>
+                </div>
+            </div>
+
+            <div class="insight-box">
+                <h3>🔍 Q3 核心结论</h3>
+                <div class="insight-list" id="q3-insights"></div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="app-footer">
+        <p>📁 数据来源：<code>data-cleaning/output/</code> · 原始数据：IEEE VAST Challenge 2022 · Engagement, Ohio</p>
+        <p>可视化框架：ECharts 5.4.3 · 单页应用 · 2026-06-10</p>
+    </footer>
+
+    <script src="js/data.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/q1_prosperity.js"></script>
+    <script src="js/q2_residents.js"></script>
+    <script src="js/q3_employers.js"></script>
+    <script src="js/overview.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>

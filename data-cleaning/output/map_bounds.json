@@ -1,0 +1,17 @@
+{
+  "minX": -4762.19066918826,
+  "maxX": 2650.0,
+  "minY": -30.08359080145072,
+  "maxY": 7850.037195143702,
+  "imageWidth": 1076,
+  "imageHeight": 1144,
+  "yAxisInverted": true,
+  "pixelXOffset": 16,
+  "pixelYOffset": 17,
+  "pixelContentWidth": 1038,
+  "pixelContentHeight": 1126,
+  "derivation": {
+    "dataSource": "building polygon vertices (not centroids)",
+    "basemapSource": "BaseMap.png outline pixels (gray=202) bbox"
+  }
+}

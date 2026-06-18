@@ -39,8 +39,19 @@ const Q1Prosperity = (() => {
         renderMapChart();
         renderRadarChart();
         renderInsights();
+        renderBizTypeLegend("legend-q1-top");
+        renderBizTypeLegend("legend-q1-bottom");
 
         Utils.resizeAll(charts);
+    }
+
+    // 渲染柱状图上方的 HTML 图例（5 类企业）
+    function renderBizTypeLegend(containerId) {
+        const el = document.getElementById(containerId);
+        if (!el) return;
+        el.innerHTML = Object.keys(Utils.BIZTYPE_COLORS)
+            .map(name => `<span class="lg-item"><span class="lg-swatch" style="background:${Utils.BIZTYPE_COLORS[name]}"></span>${name}</span>`)
+            .join("");
     }
 
     // 1. 繁荣度 Top 15
@@ -65,8 +76,9 @@ const Q1Prosperity = (() => {
                     return `<b>E${d.employerId}</b> (${d.businessType})<br/>
                         繁荣度: <b style="color:#4ade80">${d.avgProsperity.toFixed(3)}</b><br/>
                         健康度: ${d.avgHealth.toFixed(3)}<br/>
-                        平均员工: ${d.avgEmployees.toFixed(1)}<br/>
-                        时薪: ¥${d.avgHourlyRate.toFixed(2)}`;
+                        平均员工: ${d.avgEmployees.toFixed(1)} 人<br/>
+                        时薪: ¥${d.avgHourlyRate.toFixed(2)}<br/>
+                        流动率: ${(d.avgTurnover * 100).toFixed(1)}%`;
                 }
             },
             xAxis: {
@@ -127,6 +139,7 @@ const Q1Prosperity = (() => {
                     return `<b>E${d.employerId}</b> (${d.businessType})<br/>
                         繁荣度: <b style="color:#f87171">${d.avgProsperity.toFixed(3)}</b><br/>
                         健康度: ${d.avgHealth.toFixed(3)}<br/>
+                        平均员工: ${d.avgEmployees.toFixed(1)} 人<br/>
                         流动率: ${(d.avgTurnover * 100).toFixed(1)}%<br/>
                         时薪: ¥${d.avgHourlyRate.toFixed(2)}`;
                 }
@@ -495,32 +508,51 @@ const Q1Prosperity = (() => {
 
     // 7. 结论列表
     function renderInsights() {
-        const summary = aggregateByEmployer();
-        const top = dataStore.topProsperity[0];
-        const bot = dataStore.bottomProsperity[0];
+        const top5 = dataStore.topProsperity.slice(0, 5);
+        const bot5 = dataStore.bottomProsperity.slice(0, 5);
+        const top1 = top5[0];
+        const bot1 = bot5[0];
 
-        // 找出最高净流入
-        const latestMonth = currentMonth;
-        const latest = dataStore.emMonthly.filter(d => d.month === latestMonth);
-        const sortedByNetChange = latest.sort((a, b) => b.netChange - a.netChange);
+        // Top5 / Bottom5 平均员工 + 时薪
+        const top5AvgEmp = (top5.reduce((s, x) => s + x.avgEmployees, 0) / 5);
+        const top5AvgWage = (top5.reduce((s, x) => s + x.avgHourlyRate, 0) / 5);
+        const bot5AvgEmp = (bot5.reduce((s, x) => s + x.avgEmployees, 0) / 5);
+        const bot5AvgWage = (bot5.reduce((s, x) => s + x.avgHourlyRate, 0) / 5);
 
-        const highRiskCount = summary.filter(d => d.businessType === "高风险企业").length;
-        const stableCount = summary.filter(d => d.businessType === "大型稳定企业").length;
-        const highWageCount = summary.filter(d => d.businessType === "高薪高学历型企业").length;
+        // 5 类企业数量
+        const allEmps = dataStore.employers;
+        const typeCount = (t) => allEmps.filter(e => e.businessType === t).length;
+        const stableCount = typeCount("大型稳定企业");
+        const highWageCount = typeCount("高薪高学历型企业");
+        const highRiskCount = typeCount("高风险企业");
+        const laborCount = typeCount("劳动力密集型企业");
+        const normalCount = typeCount("一般企业");
 
-        // 整体繁荣度随时间变化
-        const prosperityTrend = computeMonthTrend("prosperityScore");
-        const trendText = prosperityTrend > 0
-            ? `整体呈 <b class="highlight">上升趋势</b>（+${(prosperityTrend*100).toFixed(1)}%）`
-            : `整体呈 <b class="highlight">下降趋势</b>（${(prosperityTrend*100).toFixed(1)}%）`;
+        // 整体繁荣度最高 / 最低
+        const globalMax = dataStore.topProsperity[0].avgProsperity;
+        const globalMin = dataStore.bottomProsperity[0].avgProsperity;
 
         const insights = [
-            `<b>代理繁荣度冠军：E${top.employerId}</b>（${top.businessType}），繁荣度 ${top.avgProsperity.toFixed(3)}，平均 ${top.avgEmployees.toFixed(1)} 人，规模与工资双高。`,
-            `<b>衰退最严重：E${bot.employerId}</b>（${bot.businessType}），繁荣度仅 ${bot.avgProsperity.toFixed(3)}，平均员工 ${bot.avgEmployees.toFixed(1)} 人，流动率 ${(bot.avgTurnover*100).toFixed(1)}%。`,
-            `<b>类型分布</b>：${stableCount} 家大型稳定企业、${highWageCount} 家高薪高学历企业、${highRiskCount} 家高风险企业，反映 Engament 经济存在 <b class="highlight">明显两极分化</b>。`,
-            `<b>时序趋势</b>：城市整体繁荣度 ${trendText}，主要受 ${prosperityTrend > 0 ? "员工规模扩张与岗位质量提升" : "流出加速"} 驱动。`,
-            `<b>净流入/流出</b>：最新月份净流入最多的企业为 E${sortedByNetChange[0].employerId}（+${sortedByNetChange[0].netChange} 人），净流失最多的为 E${sortedByNetChange[sortedByNetChange.length-1].employerId}（${sortedByNetChange[sortedByNetChange.length-1].netChange} 人）。`,
-            `<b>象限分析</b>：繁荣度高且流动率低（"明星企业"）主要集中在商业中心的高薪高学历型企业；繁荣度低且流动率高（"衰退企业"）多分布于城市边缘的高风险企业。`,
+            // 1. Top 5 / Bottom 5 极化（分行呈现，突出极化结论）
+            `<b>Top 5 vs Bottom 5 极化</b><br/>
+            &nbsp;&nbsp;• <b>Top 5</b>：平均 <b>${top5AvgEmp.toFixed(1)} 人</b>、时薪 ¥<b>${top5AvgWage.toFixed(2)}</b>，其中最高为 <b>E${top1.employerId}</b>（${top1.businessType}），繁荣度 <b>${top1.avgProsperity.toFixed(3)}</b>、员工 <b>${top1.avgEmployees.toFixed(1)} 人</b>、时薪 ¥<b>${top1.avgHourlyRate.toFixed(2)}</b>。<br/>
+            &nbsp;&nbsp;• <b>Bottom 5</b>：平均 <b>${bot5AvgEmp.toFixed(1)} 人</b>、时薪 ¥<b>${bot5AvgWage.toFixed(2)}</b>，其中最低为 <b>E${bot1.employerId}</b>（${bot1.businessType}），繁荣度 <b>${bot1.avgProsperity.toFixed(3)}</b>、员工 <b>${bot1.avgEmployees.toFixed(1)} 人</b>、时薪 ¥<b>${bot1.avgHourlyRate.toFixed(2)}</b>。<br/>
+            &nbsp;&nbsp;• <b class="highlight">结论：繁荣与困难企业极化显著，差距悬殊且高度集中在规模与工资上。</b>`,
+
+            // 2. 类型分布 + 极值
+            `<b>类型分布</b>：${normalCount} 家一般企业、${stableCount} 家大型稳定企业、${highWageCount} 家高薪高学历型企业、${laborCount} 家劳动力密集型企业、${highRiskCount} 家高风险企业；最高繁荣度 <b>${globalMax.toFixed(3)}</b>，最低繁荣度 <b>${globalMin.toFixed(3)}</b>，反映 Engament 企业繁荣存在 <b class="highlight">明显两极分化</b>。`,
+
+            // 3. 象限分析
+            `<b>象限分析</b>：<br/>
+            &nbsp;&nbsp;• <b class="highlight">高繁荣企业</b>主要分布在"高繁荣、低流动"区域；<br/>
+            &nbsp;&nbsp;• <b>一般企业</b>繁荣度上下限差值很大，同时存在繁荣样本和挣扎样本，但多数仍为挣扎样本；<br/>
+            &nbsp;&nbsp;• <b>高风险企业</b>整体繁荣度最低。`,
+
+            // 4. 空间分化
+            `<b>空间分化特征</b>：企业空间位置和企业的繁荣度没有显示的关联。`,
+
+            // 5. Q1 结论
+            `<b>Q1 结论</b>：繁荣度更高的企业主要为 <b>大型稳定企业</b> 与部分 <b>高薪高学历型企业</b>；而面临困境的企业则多为 <b>一般企业</b>、<b>劳动力密集型企业</b> 与 <b>高风险企业</b>。`,
         ];
 
         const html = insights.map((t, i) => `

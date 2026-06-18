@@ -169,6 +169,10 @@ html, body {
     grid-template-columns: minmax(0, 1.55fr) minmax(300px, 0.55fr);
     align-items: start;
 }
+.chart-row.sankey-row {
+    grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+    align-items: stretch;
+}
 .chart-box {
     background: var(--bg-card);
     border: 1px solid var(--border);
@@ -188,6 +192,77 @@ html, body {
 .chart-canvas { width: 100%; height: 360px; }
 .chart-canvas.compact { height: 240px; }
 .chart-canvas.mini { height: 160px; }
+.chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    padding: 4px 2px 10px 2px;
+    font-size: 11px;
+    color: var(--text-secondary, #a0a8be);
+}
+.chart-legend .lg-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.chart-legend .lg-swatch {
+    display: inline-block;
+    width: 14px;
+    height: 10px;
+    border-radius: 2px;
+}
+
+/* Q3 流动地图：模式切换 + 图例 */
+.q3-flowmap-controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin: 6px 0 10px 0;
+    padding: 0 2px;
+}
+.mode-toggle {
+    display: inline-flex;
+    background: rgba(42, 54, 86, 0.4);
+    border-radius: 6px;
+    padding: 2px;
+    border: 1px solid rgba(79, 140, 255, 0.3);
+}
+.mode-btn {
+    background: transparent;
+    color: #a0a8be;
+    border: none;
+    padding: 4px 12px;
+    font-size: 11px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+.mode-btn:hover {
+    color: #e8ecf5;
+}
+.mode-btn.active {
+    background: #4f8cff;
+    color: #fff;
+}
+.q3-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 11px;
+    color: #a0a8be;
+}
+.q3-legend .lg-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.q3-legend .lg-swatch {
+    display: inline-block;
+    width: 12px;
+    height: 10px;
+    border-radius: 2px;
+}
 
 /* 地图图表专用（SVG viewBox 方案）：
    - 保持 1076:1144 宽高比（与 BaseMap.png 自然像素比一致），避免被压扁
@@ -343,6 +418,7 @@ html, body {
 @media (max-width: 1280px) {
     .kpi-grid { grid-template-columns: repeat(3, 1fr); }
     .chart-row.two-col { grid-template-columns: 1fr; }
+    .chart-row.sankey-row { grid-template-columns: 1fr; }
     .chart-row.q3-hero-row { grid-template-columns: 1fr; }
     .insight-grid { grid-template-columns: 1fr; }
     .q3-flow-summary { grid-template-columns: 1fr; }

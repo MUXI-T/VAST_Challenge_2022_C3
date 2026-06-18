@@ -117,10 +117,12 @@
             <div class="chart-row two-col">
                 <div class="chart-box">
                     <div class="chart-title">🥇 繁荣度 Top 15 企业</div>
+                    <div class="chart-legend" id="legend-q1-top"></div>
                     <div class="chart-canvas" id="chart-q1-top"></div>
                 </div>
                 <div class="chart-box">
                     <div class="chart-title">📉 衰退企业 Bottom 15</div>
+                    <div class="chart-legend" id="legend-q1-bottom"></div>
                     <div class="chart-canvas" id="chart-q1-bottom"></div>
                 </div>
             </div>
@@ -154,7 +156,7 @@
             </div>
 
             <div class="insight-box">
-                <h3>🔍 Q1 核心结论</h3>
+                <h3>🔍 Q1 分析与核心结论</h3>
                 <div class="insight-list" id="q1-insights"></div>
             </div>
         </section>
@@ -162,7 +164,7 @@
         <!-- ==================== Q2 居民财务健康 ==================== -->
         <section class="tab-panel" id="panel-q2">
             <div class="panel-intro">
-                <h2>💰 Q2 · 居民财务健康如何演变？工资与生活成本对比如何？</h2>
+                <h2>💰 Q2 · 居民财务健康如何演变？工资与生活成本对比如何？是否存在表现出相似模式的群体？</h2>
                 <p>从 <b>个人月收入/支出/净结余</b>、<b>四类群体（学历×有孩）对比</b>、
                 <b>账户余额</b>、<b>财务状态（Stable/Unstable）</b> 四个维度回答居民财务健康问题。</p>
             </div>
@@ -180,17 +182,6 @@
 
             <div class="chart-row two-col">
                 <div class="chart-box">
-                    <div class="chart-title">👥 四类群体财务对比（堆叠柱状图）</div>
-                    <div class="chart-canvas" id="chart-q2-group"></div>
-                </div>
-                <div class="chart-box">
-                    <div class="chart-title">🎯 群体收入 vs 支出 散点</div>
-                    <div class="chart-canvas" id="chart-q2-groupscatter"></div>
-                </div>
-            </div>
-
-            <div class="chart-row two-col">
-                <div class="chart-box">
                     <div class="chart-title">🏦 居民账户余额 & 状态变化</div>
                     <div class="chart-canvas" id="chart-q2-balance"></div>
                 </div>
@@ -200,15 +191,26 @@
                 </div>
             </div>
 
+            <div class="chart-row two-col">
+                <div class="chart-box">
+                    <div class="chart-title">👥 四类群体财务对比（堆叠柱状图）</div>
+                    <div class="chart-canvas" id="chart-q2-group"></div>
+                </div>
+                <div class="chart-box">
+                    <div class="chart-title">🎯 群体收入 vs 支出 散点</div>
+                    <div class="chart-canvas" id="chart-q2-groupscatter"></div>
+                </div>
+            </div>
+
             <div class="chart-row one-col">
                 <div class="chart-box">
-                    <div class="chart-title">🌡️ 居民月净结余热力图（人 × 月）</div>
-                    <div class="chart-canvas" id="chart-q2-heatmap"></div>
+                    <div class="chart-title">⚠️ 财务脆弱型群体（低学历无孩）14 月收入 / 支出 / 净结余 / 储蓄率 / 支出收入比 演变</div>
+                    <div class="chart-canvas" id="chart-q2-vulnerable"></div>
                 </div>
             </div>
 
             <div class="insight-box">
-                <h3>🔍 Q2 核心结论</h3>
+                <h3>🔍 Q2 分析与核心结论</h3>
                 <div class="insight-list" id="q2-insights"></div>
             </div>
         </section>
@@ -216,7 +218,7 @@
         <!-- ==================== Q3 雇主健康与就业流动 ==================== -->
         <section class="tab-panel" id="panel-q3">
             <div class="panel-intro">
-                <h2>🔄 Q3 · 雇主健康如何？就业流动主要发生在何时何地？</h2>
+                <h2>🔄 Q3 · 描述各类雇主的健康状况如何？您观察到了哪些就业模式？是否注意到某些特别高或低流动率的区域？</h2>
                 <p>从 <b>健康度</b>（员工规模+工资+增长+稳定+活跃度）、
                 <b>流动率</b>、<b>月度流入流出</b>、<b>启动期人才流动地图</b> 四个维度刻画就业市场。
                 由于跨企业流动几乎全部集中在初始化阶段，空间图重点展示 <b>2022-03</b> 的启动期快照；
@@ -226,9 +228,29 @@
 
             <div class="chart-row q3-hero-row">
                 <div class="chart-box">
-                    <div class="chart-title">🗺️ 城市人才流动地图（BaseMap.png + SVG viewBox · 启动期快照 · 商业建筑轮廓 + 贝塞尔流动线 · 点击企业查看专属流入/流出）</div>
+                    <div class="chart-title">🗺️ 城市人才流动地图（BaseMap.png + SVG viewBox · 启动期快照 · 商业建筑轮廓 + 点击企业查看专属流入/流出）</div>
+                    <div class="q3-flowmap-controls">
+                        <div class="mode-toggle" id="q3-mode-toggle">
+                            <button class="mode-btn active" data-mode="bizType">按企业类型</button>
+                            <button class="mode-btn" data-mode="turnover">按流动率</button>
+                        </div>
+                        <div class="q3-legend" id="q3-legend-bizType">
+                            <span class="lg-item"><span class="lg-swatch" style="background:#6b7290"></span>一般企业</span>
+                            <span class="lg-item"><span class="lg-swatch" style="background:#4ade80"></span>大型稳定企业</span>
+                            <span class="lg-item"><span class="lg-swatch" style="background:#a78bfa"></span>高薪高学历型企业</span>
+                            <span class="lg-item"><span class="lg-swatch" style="background:#fbbf24"></span>劳动力密集型企业</span>
+                            <span class="lg-item"><span class="lg-swatch" style="background:#f87171"></span>高风险企业</span>
+                            <span class="lg-item"><span class="lg-swatch" style="background:#fbbf24;border:1px solid #fff"></span>当前选中</span>
+                        </div>
+                        <div class="q3-legend" id="q3-legend-turnover" style="display:none;">
+                            <span class="lg-item"><span class="lg-swatch" style="background:#4ade80"></span>0%（无流动）</span>
+                            <span class="lg-item"><span class="lg-swatch" style="background:#fbbf24"></span>0~10%</span>
+                            <span class="lg-item"><span class="lg-swatch" style="background:#f87171"></span>10~100%</span>
+                            <span class="lg-item"><span class="lg-swatch" style="background:#a78bfa"></span>≥ 100%</span>
+                            <span class="lg-item"><span class="lg-swatch" style="background:#fbbf24;border:1px solid #fff"></span>当前选中</span>
+                        </div>
+                    </div>
                     <div class="chart-canvas map" id="chart-q3-flowmap"></div>
-                    <div class="map-status-bar" id="q3-flowmap-status">加载中…</div>
                 </div>
                 <div class="chart-box q3-side-box">
                     <div class="chart-title">📊 启动期时间轴（2022-03 ~ 2022-04）</div>
@@ -239,17 +261,10 @@
                 </div>
             </div>
 
-            <div class="chart-row one-col">
+            <div class="chart-row sankey-row">
                 <div class="chart-box">
                     <div class="chart-title">🌊 企业间流动桑基图（按 businessType 分组 · 左=流出源，右=流入目标）</div>
                     <div class="chart-canvas" id="chart-q3-healthscatter"></div>
-                </div>
-            </div>
-
-            <div class="chart-row two-col">
-                <div class="chart-box">
-                    <div class="chart-title">🏢 健康度 Top 10 / 高流失 Top 10（补充）</div>
-                    <div class="chart-canvas" id="chart-q3-healthrank"></div>
                 </div>
                 <div class="chart-box">
                     <div class="chart-title">🕸️ 跳槽类型分布（补充）</div>
@@ -257,8 +272,19 @@
                 </div>
             </div>
 
+            <div class="chart-row two-col">
+                <div class="chart-box">
+                    <div class="chart-title">📊 各类型企业健康度对比</div>
+                    <div class="chart-canvas" id="chart-q3-healthboxplot"></div>
+                </div>
+                <div class="chart-box">
+                    <div class="chart-title">🏢 健康度 top 5 / bottom 5（补充）</div>
+                    <div class="chart-canvas" id="chart-q3-healthrank"></div>
+                </div>
+            </div>
+
             <div class="insight-box">
-                <h3>🔍 Q3 核心结论</h3>
+                <h3>🔍 Q3 分析与核心结论</h3>
                 <div class="insight-list" id="q3-insights"></div>
             </div>
         </section>

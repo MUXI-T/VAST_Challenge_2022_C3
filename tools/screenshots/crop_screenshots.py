@@ -13,9 +13,10 @@ CHART_TO_PANEL = {
     'q1-top15': 'q1', 'q1-bottom15': 'q1', 'q1-quadrant': 'q1', 'q1-biztype': 'q1',
     'q1-map-basemap': 'q1', 'q1-radar': 'q1',
     'q2-cityfinance': 'q2', 'q2-ratio': 'q2', 'q2-group': 'q2', 'q2-groupscatter': 'q2',
-    'q2-balance': 'q2', 'q2-status': 'q2', 'q2-heatmap': 'q2',
+    'q2-balance': 'q2', 'q2-status': 'q2', 'q2-vulnerable': 'q2',
     'q3-flowmap-basemap': 'q3', 'q3-healthscatter': 'q3', 'q3-monthflow': 'q3',
     'q3-healthrank': 'q3', 'q3-transitiontype': 'q3', 'q3-transitiontime': 'q3',
+    'q3-healthboxplot': 'q3',
     'overview-trend': 'overview', 'overview-biztype': 'overview',
 }
 

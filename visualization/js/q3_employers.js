@@ -27,17 +27,34 @@ const Q3Employers = (() => {
         renderHealthScatter();
         renderMonthFlow();
         renderHealthRank();
+        renderHealthBoxplot();
         renderTransitionType();
         renderTransitionTime();
         renderInsights();
 
+        // 绑定流动地图：模式切换按钮
+        document.querySelectorAll("#q3-mode-toggle .mode-btn").forEach(btn => {
+            btn.addEventListener("click", () => setPointColorMode(btn.dataset.mode));
+        });
+
         Utils.resizeAll(charts);
     }
 
-    // 当前选中的企业（点击地图后过滤其流入/流出；null = 默认展示高强度路径总览）
+    // 当前选中的企业（点击地图后过滤其流入/流出；null = 默认总览）
     let selectedEmployerId = null;
+    // 流动地图散点着色模式：'bizType'（按企业类型）或 'turnover'（按流动率）
+    let pointColorMode = "bizType";
 
-    // 1. 城市人才流动地图（流线图）— 默认展示高强度路径，点击企业切换为专属流入/流出
+    // 按流动率分档的颜色（4 档）
+    function turnoverColor(rate) {
+        const r = rate * 100;
+        if (r === 0) return "#4ade80";        // 绿：无流动
+        if (r < 10)  return "#fbbf24";        // 黄：低流动
+        if (r < 100) return "#f87171";        // 红：中等流动
+        return "#a78bfa";                     // 紫：高流动（异常）
+    }
+
+    // 1. 城市人才流动地图（流线图）— 默认仅展示散点，点击企业切换为专属流入/流出
     function renderFlowMap() {
         const c = Utils.initChart("chart-q3-flowmap");
         if (!c) return;
@@ -63,19 +80,12 @@ const Q3Employers = (() => {
         // 流动边全集（按月过滤）
         const allEdges = dataStore.flowEdges.filter(e => e.month === flowMonth);
 
-        const defaultEdges = allEdges
-            .filter(e => e.count >= 2)
-            .sort((a, b) => b.count - a.count || a.fromEmployerId - b.fromEmployerId || a.toEmployerId - b.toEmployerId);
-        const overviewEdges = defaultEdges.length ? defaultEdges : [...allEdges]
-            .sort((a, b) => b.count - a.count || a.fromEmployerId - b.fromEmployerId || a.toEmployerId - b.toEmployerId)
-            .slice(0, 12);
-
-        // 默认展示高强度路径；选中企业后只显示与该企业相关的线
+        // 默认总览模式不显示任何流动线，仅在选中企业后才显示其专属流入/流出
         const visibleEdges = selectedEmployerId !== null
             ? allEdges.filter(e =>
                 e.fromEmployerId === selectedEmployerId || e.toEmployerId === selectedEmployerId
             )
-            : overviewEdges;
+            : [];
 
         // 节点位置：默认显示全部企业；选中企业时只高亮它
         const nodeEmp = dataStore.employers;
@@ -89,17 +99,23 @@ const Q3Employers = (() => {
             coords: [[e.fromPixelX, e.fromPixelY], [e.toPixelX, e.toPixelY]],
             count: e.count,
             lineStyle: {
-                color: isOverviewMode
-                    ? "rgba(79, 140, 255, 0.58)"
-                    : (e.fromEmployerId === selectedEmployerId ? "#4ade80" : "#f87171"),
-                width: isOverviewMode ? (1.6 + e.count * 1.2) : (1.5 + e.count * 0.8),
-                opacity: isOverviewMode ? 0.72 : 0.82
+                color: e.fromEmployerId === selectedEmployerId ? "#4ade80" : "#f87171",
+                width: 1.5 + e.count * 0.8,
+                opacity: 0.82
             }
         }));
 
-        const titleText = selectedEmployerId !== null
-            ? `E${selectedEmployerId} · ${visibleEdges.length} 条相关路径（再点一次隐藏 · 全数据集共 ${allEdges.length} 条）`
-            : `${flowMonth} 月 · 默认展示 ${overviewEdges.length} 条高强度路径（点击企业切换为其专属流向）`;
+        // 计算每家企业的平均流动率（用于 turnover 模式 + tooltip）
+        const empTurnoverMap = {};
+        const tGrouped = {};
+        dataStore.emMonthly.forEach(d => {
+            if (!tGrouped[d.employerId]) tGrouped[d.employerId] = { s: 0, c: 0 };
+            tGrouped[d.employerId].s += d.turnoverRate;
+            tGrouped[d.employerId].c += 1;
+        });
+        Object.entries(tGrouped).forEach(([eid, v]) => {
+            empTurnoverMap[+eid] = v.s / v.c;
+        });
 
         c.setOption({
             backgroundColor: "transparent",
@@ -117,13 +133,14 @@ const Q3Employers = (() => {
                     if (p.seriesType === "scatter") {
                         const e = dataStore.employers.find(em => em.employerId === p.value[3]);
                         const bt = e ? e.businessType : "";
+                        const tRate = empTurnoverMap[p.value[3]] || 0;
                         const outCount = allEdges.filter(ed => ed.fromEmployerId === p.value[3]).reduce((s, ed) => s + ed.count, 0);
                         const inCount = allEdges.filter(ed => ed.toEmployerId === p.value[3]).reduce((s, ed) => s + ed.count, 0);
                         const isSel = selectedEmployerId === p.value[3];
                         const hint = isSel
                             ? `<span style="color:#fbbf24">点击将<strong>隐藏</strong>其流动线</span>`
                             : `<span style="color:#fbbf24">点击将<strong>显示</strong>其流动线</span>`;
-                        return `<b>E${p.value[3]}</b> (${bt})<br/>坐标: (${p.value[0].toFixed(0)}, ${p.value[1].toFixed(0)})<br/>流出: ${outCount} 人 · 流入: ${inCount} 人<br/>${hint}`;
+                        return `<b>E${p.value[3]}</b> (${bt})<br/>坐标: (${p.value[0].toFixed(0)}, ${p.value[1].toFixed(0)})<br/>流动率: ${(tRate*100).toFixed(1)}%<br/>流出: ${outCount} 人 · 流入: ${inCount} 人<br/>${hint}`;
                     }
                     return "";
                 }
@@ -136,18 +153,27 @@ const Q3Employers = (() => {
                     type: "scatter",
                     // 默认点更大一些：未选 10，选中 16
                     symbolSize: (val) => selectedEmployerId === val[3] ? 16 : 10,
-                    data: nodeEmp.map(e => ({
-                        name: "E" + e.employerId,
-                        value: [e.pixelX, e.pixelY, e.businessType, e.employerId],
-                        itemStyle: {
-                            color: selectedEmployerId === e.employerId
-                                ? "#fbbf24"
-                                : (Utils.BIZTYPE_COLORS[e.businessType] || "#fff"),
-                            opacity: 0.95,
-                            borderColor: selectedEmployerId === e.employerId ? "#fff" : "rgba(0,0,0,0.4)",
-                            borderWidth: selectedEmployerId === e.employerId ? 2 : 1
+                    data: nodeEmp.map(e => {
+                        const isSel = selectedEmployerId === e.employerId;
+                        let color;
+                        if (isSel) {
+                            color = "#fbbf24";
+                        } else if (pointColorMode === "turnover") {
+                            color = turnoverColor(empTurnoverMap[e.employerId] || 0);
+                        } else {
+                            color = Utils.BIZTYPE_COLORS[e.businessType] || "#fff";
                         }
-                    })),
+                        return {
+                            name: "E" + e.employerId,
+                            value: [e.pixelX, e.pixelY, e.businessType, e.employerId],
+                            itemStyle: {
+                                color: color,
+                                opacity: 0.95,
+                                borderColor: isSel ? "#fff" : "rgba(0,0,0,0.4)",
+                                borderWidth: isSel ? 2 : 1
+                            }
+                        };
+                    }),
                     z: 5,
                     cursor: "pointer"
                 },
@@ -162,7 +188,7 @@ const Q3Employers = (() => {
                         symbol: "arrow", symbolSize: 8, color: "#fff"
                     },
                     lineStyle: { curveness: isOverviewMode ? 0.22 : 0.3 },
-                    z: 10
+                    z: 2  // 流动线在散点之下，确保点击/hover 散点时不被遮挡
                 }
             ]
         });
@@ -180,13 +206,17 @@ const Q3Employers = (() => {
                 renderFlowMap();
             }
         });
+    }
 
-        // 状态栏：地图渲染完成后刷新文本，替换初始的"加载中…"
-        const statusEl = document.getElementById("q3-flowmap-status");
-        if (statusEl) {
-            statusEl.textContent = titleText;
-            statusEl.style.opacity = "0.85";
-        }
+    // 切换散点着色模式
+    function setPointColorMode(mode) {
+        pointColorMode = mode;
+        document.querySelectorAll("#q3-mode-toggle .mode-btn").forEach(btn => {
+            btn.classList.toggle("active", btn.dataset.mode === mode);
+        });
+        document.getElementById("q3-legend-bizType").style.display = mode === "bizType" ? "flex" : "none";
+        document.getElementById("q3-legend-turnover").style.display = mode === "turnover" ? "flex" : "none";
+        renderFlowMap();
     }
 
     // 2. 企业间流动桑基图（按 businessType 分组 → 5×5 类型对流动）
@@ -465,16 +495,16 @@ const Q3Employers = (() => {
         });
     }
 
-    // 4. 健康度 Top 15 / 流失 Top 15
+    // 4. 健康度 Top 5 / Bottom 5：柱（健康度）+ 折线（流动率%）
     function renderHealthRank() {
         const c = Utils.initChart("chart-q3-healthrank");
         if (!c) return;
         charts.push(c);
 
-        // 按企业平均健康度
         const em = dataStore.emMonthly;
         const empMap = new Map(dataStore.employers.map(e => [e.employerId, e]));
 
+        // 按企业平均健康度 / 流动率
         const byEmp = {};
         em.forEach(d => {
             if (!byEmp[d.employerId]) byEmp[d.employerId] = { health: 0, turn: 0, count: 0 };
@@ -490,34 +520,220 @@ const Q3Employers = (() => {
             businessType: empMap.get(+k) ? empMap.get(+k).businessType : "一般企业"
         }));
 
-        const top = arr.sort((a, b) => b.avgHealth - a.avgHealth).slice(0, 15);
-        const bot = arr.sort((a, b) => b.avgTurnover - a.avgTurnover).slice(0, 15);
+        // Top 5 (健康度最高) + Bottom 5 (健康度最低)
+        const top5 = [...arr].sort((a, b) => b.avgHealth - a.avgHealth).slice(0, 5);
+        const bot5 = [...arr].sort((a, b) => a.avgHealth - b.avgHealth).slice(0, 5);
+        const allData = [...top5, ...bot5];
+
+        // X 轴标签：Top 加 ↑ 标记，Bottom 加 ↓ 标记
+        const xLabels = [
+            ...top5.map(d => `E${d.employerId}↑`),
+            ...bot5.map(d => `E${d.employerId}↓`)
+        ];
 
         c.setOption({
-            grid: { top: 40, bottom: 60, left: 70, right: 30 },
-            tooltip: { trigger: "axis", axisPointer: { type: "shadow" } },
+            grid: { top: 50, bottom: 60, left: 60, right: 70 },
+            tooltip: {
+                trigger: "axis", axisPointer: { type: "cross" },
+                formatter: (params) => {
+                    const d = allData[params[0].dataIndex];
+                    const bar = params.find(p => p.seriesType === "bar");
+                    const line = params.find(p => p.seriesType === "line");
+                    return `<b>E${d.employerId}</b> (${d.businessType})<br/>
+                        健康度: <b style="color:#4ade80">${d.avgHealth.toFixed(3)}</b><br/>
+                        流动率: <b style="color:#fbbf24">${(d.avgTurnover*100).toFixed(1)}%</b>`;
+                }
+            },
             legend: { top: 5, textStyle: { color: "#a0a8be" } },
             xAxis: {
                 type: "category",
-                data: top.map(d => "E" + d.employerId),
+                data: xLabels,
                 axisLabel: { rotate: 45, color: "#a0a8be", fontSize: 11 }
             },
             yAxis: [
-                { type: "value", name: "健康度", min: 0.4, max: 0.75, position: "left" },
-                { type: "value", name: "流动率(%)", min: 0, max: 25, position: "right",
+                { type: "value", name: "健康度", min: 0, max: 0.8, position: "left" },
+                { type: "value", name: "流动率(%)", min: 0, max: 450, position: "right",
                   axisLabel: { formatter: "{value}%" } }
             ],
             series: [
                 {
                     name: "健康度", type: "bar",
-                    data: top.map(d => d.avgHealth.toFixed(3)),
-                    itemStyle: { color: "#4f8cff" }
+                    data: allData.map(d => +d.avgHealth.toFixed(3)),
+                    itemStyle: {
+                        color: (params) => params.dataIndex < 5 ? "#4ade80" : "#f87171",
+                        borderRadius: [4, 4, 0, 0]
+                    },
+                    label: {
+                        show: true, position: "top", color: "#a0a8be", fontSize: 10,
+                        formatter: (p) => p.value.toFixed(3)
+                    }
                 },
                 {
                     name: "流动率", type: "line", yAxisIndex: 1,
-                    data: top.map(d => +(d.avgTurnover * 100).toFixed(1)),
-                    itemStyle: { color: "#f87171" },
-                    lineStyle: { width: 2 }
+                    data: allData.map(d => +(d.avgTurnover * 100).toFixed(1)),
+                    itemStyle: { color: "#fbbf24" },
+                    lineStyle: { width: 2 },
+                    symbolSize: 7
+                }
+            ],
+            // Top 5 / Bottom 5 之间的虚线分隔：markLine 在 category 轴上
+            // 无法精确定位到两类柱子的像素中点，改用 graphic 在渲染后定位
+            graphic: {
+                elements: [{
+                    id: "top5-bot5-divider",
+                    type: "line",
+                    shape: { x1: 0, y1: 0, x2: 0, y2: 0 },
+                    style: { stroke: "#6b7290", lineDash: [4, 4], lineWidth: 1.2 }
+                }]
+            }
+        });
+
+        // 渲染完成后把虚线定位到 Top 5 最后一根和 Bottom 5 第一根柱子的像素中点
+        const placeDivider = () => {
+            try {
+                const x4 = c.convertToPixel({ xAxisIndex: 0 }, 4);
+                const x5 = c.convertToPixel({ xAxisIndex: 0 }, 5);
+                if (x4 == null || x5 == null || isNaN(x4) || isNaN(x5)) return;
+                const midX = (x4 + x5) / 2;
+                const yTop = c.convertToPixel({ yAxisIndex: 0 }, 0.8);
+                const yBottom = c.convertToPixel({ yAxisIndex: 0 }, 0);
+                c.setOption({
+                    graphic: {
+                        elements: [{
+                            id: "top5-bot5-divider",
+                            $action: "merge",
+                            shape: { x1: midX, y1: yTop, x2: midX, y2: yBottom }
+                        }]
+                    }
+                });
+            } catch (e) { /* ignore */ }
+        };
+        c.on("finished", placeDivider);
+    }
+
+    // 4b. 各类型企业健康度对比（箱线图）
+    function renderHealthBoxplot() {
+        const c = Utils.initChart("chart-q3-healthboxplot");
+        if (!c) return;
+        charts.push(c);
+
+        const em = dataStore.emMonthly;
+        const empMap = new Map(dataStore.employers.map(e => [e.employerId, e]));
+
+        // 按企业聚合平均健康度
+        const byEmp = {};
+        em.forEach(d => {
+            if (!byEmp[d.employerId]) byEmp[d.employerId] = { health: 0, count: 0 };
+            byEmp[d.employerId].health += d.healthScore;
+            byEmp[d.employerId].count++;
+        });
+        const arr = Object.entries(byEmp).map(([k, v]) => ({
+            employerId: +k,
+            avgHealth: v.health / v.count,
+            businessType: empMap.get(+k) ? empMap.get(+k).businessType : "一般企业"
+        }));
+
+        // 5 类企业按预定义顺序
+        const typeOrder = [
+            "大型稳定企业",
+            "高薪高学历型企业",
+            "一般企业",
+            "劳动力密集型企业",
+            "高风险企业"
+        ];
+        const typeShort = {
+            "大型稳定企业": "大型稳定",
+            "高薪高学历型企业": "高薪高学历",
+            "一般企业": "一般",
+            "劳动力密集型企业": "劳密型",
+            "高风险企业": "高风险"
+        };
+        const typeColor = {
+            "大型稳定企业": "#4ade80",
+            "高薪高学历型企业": "#a78bfa",
+            "一般企业": "#6b7290",
+            "劳动力密集型企业": "#fbbf24",
+            "高风险企业": "#f87171"
+        };
+
+        // 按类型分组收集健康度
+        const byType = {};
+        arr.forEach(d => {
+            if (!byType[d.businessType]) byType[d.businessType] = [];
+            byType[d.businessType].push(d.avgHealth);
+        });
+
+        // 构造 ECharts boxplot 数据（按预定义顺序）
+        const boxData = typeOrder.map(type => {
+            const vals = (byType[type] || []).slice().sort((a, b) => a - b);
+            if (vals.length === 0) return [0, 0, 0, 0, 0, type];
+            const q1 = vals[Math.floor(vals.length * 0.25)];
+            const q2 = vals[Math.floor(vals.length * 0.5)];
+            const q3 = vals[Math.floor(vals.length * 0.75)];
+            return [vals[0], q1, q2, q3, vals[vals.length - 1], type];
+        });
+
+        // 散点数据：每个企业一个点（按类型着色）
+        const scatterByType = typeOrder.map(type => {
+            const items = (byType[type] || []).map(v => [type, v]);
+            return { name: type, data: items, itemStyle: { color: "#4f8cff" } };
+        });
+
+        c.setOption({
+            grid: { top: 30, bottom: 50, left: 60, right: 30 },
+            tooltip: {
+                trigger: "item",
+                formatter: (p) => {
+                    if (p.seriesType === "boxplot") {
+                        const [min, q1, q2, q3, max, type] = p.value;
+                        const n = (byType[type] || []).length;
+                        return `<b>${type}</b><br/>
+                            最小: ${min.toFixed(3)}<br/>
+                            Q1: ${q1.toFixed(3)}<br/>
+                            中位: <b>${q2.toFixed(3)}</b><br/>
+                            Q3: ${q3.toFixed(3)}<br/>
+                            最大: ${max.toFixed(3)}<br/>
+                            样本: ${n} 家`;
+                    } else {
+                        return `<b>${p.seriesName}</b><br/>健康度: ${p.value[1].toFixed(3)}`;
+                    }
+                }
+            },
+            legend: {
+                top: 5,
+                data: typeOrder.map(t => typeShort[t]),
+                textStyle: { color: "#a0a8be", fontSize: 11 }
+            },
+            xAxis: {
+                type: "category",
+                data: typeOrder.map(t => typeShort[t]),
+                axisLabel: { color: "#a0a8be", fontSize: 11 },
+                name: "企业类型",
+                nameLocation: "middle",
+                nameGap: 32,
+                nameTextStyle: { color: "#a0a8be" }
+            },
+            yAxis: {
+                type: "value", name: "健康度", min: 0, max: 1,
+                nameTextStyle: { color: "#a0a8be" }
+            },
+            series: [
+                {
+                    name: "box",
+                    type: "boxplot",
+                    data: boxData,
+                    itemStyle: {
+                        color: "#4f8cff",
+                        borderColor: "#6dd5ed",
+                        borderWidth: 1.5
+                    }
+                },
+                {
+                    name: "outliers",
+                    type: "scatter",
+                    data: scatterByType.flatMap(s => s.data),
+                    symbolSize: 5,
+                    itemStyle: { color: "#4f8cff", opacity: 0.6 }
                 }
             ]
         });
@@ -612,56 +828,118 @@ const Q3Employers = (() => {
     function renderInsights() {
         const ts = dataStore.transitionSummary;
         const em = dataStore.emMonthly;
-        const latest = em.filter(d => d.month === latestMonth);
-        const fullMonthCount = ts.fullAnalysisMonthCount || dataStore.emMeta?.fullAnalysisWindow?.monthCount || 13;
+
+        // 流动类型对 (按人次)
+        const pairCount = {};
+        dataStore.flowEdges.forEach(e => {
+            const f = dataStore.employers.find(x => x.employerId === e.fromEmployerId);
+            const t = dataStore.employers.find(x => x.employerId === e.toEmployerId);
+            if (!f || !t) return;
+            const k = `${f.businessType}->${t.businessType}`;
+            pairCount[k] = (pairCount[k] || 0) + e.count;
+        });
+        const pairSorted = Object.entries(pairCount).sort((a, b) => b[1] - a[1]);
+        const totalFlowCount = pairSorted.reduce((s, [, c]) => s + c, 0);
+        const topPair = pairSorted[0];
+        const secondPair = pairSorted[1];
+
+        // 大型稳定企业 流动率统计
+        const stableEmps = aggregateByEmployer(em).filter(x => x.businessType === "大型稳定企业");
+        const stableTurnRates = stableEmps.map(x => x.avgTurnover * 100);
+        const stableAvg = stableTurnRates.reduce((s, x) => s + x, 0) / stableTurnRates.length;
+        const stableZero = stableTurnRates.filter(x => x === 0).length;
 
         // 健康度 Top & Bottom
         const healthRank = aggregateByEmployer(em);
         const topHealth = [...healthRank].sort((a, b) => b.avgHealth - a.avgHealth)[0];
         const bottomHealth = [...healthRank].sort((a, b) => a.avgHealth - b.avgHealth)[0];
 
-        // 流动率 Top & Bottom
-        const topTurn = [...healthRank].sort((a, b) => b.avgTurnover - a.avgTurnover)[0];
-        const bottomTurn = [...healthRank].sort((a, b) => a.avgTurnover - b.avgTurnover)[0];
-
-        // 净流入/流出
-        const netIn = [...latest].sort((a, b) => b.netChange - a.netChange)[0];
-        const netOut = [...latest].sort((a, b) => a.netChange - b.netChange)[0];
+        // 健康度 Top 5 / Bottom 5：用于第 4 条"健康度与流动性负相关"
+        const top5 = [...healthRank].sort((a, b) => b.avgHealth - a.avgHealth).slice(0, 5);
+        const bot5 = [...healthRank].sort((a, b) => a.avgHealth - b.avgHealth).slice(0, 5);
+        const top5AvgT = (top5.reduce((s, x) => s + x.avgTurnover, 0) / top5.length) * 100;
+        const bot5AvgT = (bot5.reduce((s, x) => s + x.avgTurnover, 0) / bot5.length) * 100;
+        const top5Zero = top5.filter(x => x.avgTurnover === 0).length;
+        const topBotRatio = (bot5AvgT / Math.max(top5AvgT, 0.01));
 
         // 跨企业 vs 同企业
         const jobChange = ts.byType["job_change"] || 0;
         const sameEmp = ts.byType["same_employer"] || 0;
-        const participantRate = (ts.participantsWithTransitionsRate || 0) * 100;
-        const avgTransitionsPerParticipant = ts.avgTransitionsPerParticipant || 0;
-        const avgTransitionsPerJobChanger = ts.avgTransitionsPerJobChanger || 0;
         const jobChangePct = ts.totalTransitions ? (jobChange / ts.totalTransitions * 100) : 0;
         const sameEmpPct = ts.totalTransitions ? (sameEmp / ts.totalTransitions * 100) : 0;
 
-        // 按月统计的高峰期
-        const monthCounts = {};
-        dataStore.jobTransitions.forEach(d => {
-            const m = d.date.substring(0, 7);
-            monthCounts[m] = (monthCounts[m] || 0) + 1;
+        // 峰值月 (与 ECharts 显示一致)
+        const monthFlow = {};
+        dataStore.jobTransitions.forEach(j => {
+            const m = j.date.substring(0, 7);
+            monthFlow[m] = (monthFlow[m] || 0) + 1;
         });
-        const peakMonth = Object.entries(monthCounts).sort((a, b) => b[1] - a[1])[0];
-        const peakShare = ts.totalTransitions ? (peakMonth[1] / ts.totalTransitions * 100) : 0;
-        const turnoverGapText = bottomTurn.avgTurnover > 0
-            ? `差距约 <b class="highlight">${(topTurn.avgTurnover / bottomTurn.avgTurnover).toFixed(0)} 倍</b>`
-            : `最低值为 <b>${(bottomTurn.avgTurnover * 100).toFixed(2)}%</b>，说明部分企业在展示窗口内完全无人员流动`;
-        const latestNetMagnitude = Math.max(Math.abs(netIn?.netChange || 0), Math.abs(netOut?.netChange || 0));
-        const latestNetText = latestNetMagnitude < 1
-            ? `<b>最新完整月（${latestMonth}）未观察到明显净变化</b>：多数企业净变化为 0，说明就业市场已进入稳态运行。`
-            : `<b>最新完整月（${latestMonth}）仍有轻微净变化</b>：净流入最多 E${netIn.employerId}（+${netIn.netChange} 人），净流出最多 E${netOut.employerId}（${netOut.netChange} 人），但整体幅度很小。`;
+        const monthSorted = Object.entries(monthFlow).sort((a, b) => b[1] - a[1]);
+        const peakMonth = monthSorted[0];
+        const peakShare = (peakMonth[1] / ts.totalTransitions * 100);
+
+        // 各类型企业健康度分位数 (用于箱线图分析)
+        const typeOrder = ["大型稳定企业", "高薪高学历型企业", "一般企业", "劳动力密集型企业", "高风险企业"];
+        const typeShort = {
+            "大型稳定企业": "大型稳定",
+            "高薪高学历型企业": "高薪高学历",
+            "一般企业": "一般",
+            "劳动力密集型企业": "劳密",
+            "高风险企业": "高风险"
+        };
+        const healthByType = {};
+        healthRank.forEach(h => {
+            if (!healthByType[h.businessType]) healthByType[h.businessType] = [];
+            healthByType[h.businessType].push(h.avgHealth);
+        });
+        const boxStats = {};
+        typeOrder.forEach(t => {
+            const vals = (healthByType[t] || []).slice().sort((a, b) => a - b);
+            if (vals.length === 0) return;
+            const n = vals.length;
+            const median = n % 2 === 0 ? (vals[n/2-1] + vals[n/2]) / 2 : vals[Math.floor(n/2)];
+            const q1 = vals[Math.floor(n * 0.25)];
+            const q3 = vals[Math.floor(n * 0.75)];
+            boxStats[t] = {
+                n, min: vals[0], q1, median, q3, max: vals[n-1],
+                iqr: q3 - q1,
+                mean: vals.reduce((s, x) => s + x, 0) / n
+            };
+        });
 
         const insights = [
-            `<b>就业流动样本整体较弱</b>：数据集共记录 <b>${ts.totalTransitions}</b> 次跳槽，覆盖 ${ts.uniqueJobChangers}/${ts.totalParticipants} 名居民（参与率 <b>${participantRate.toFixed(1)}%</b>）。按全部居民计，人均累计仅 <b>${avgTransitionsPerParticipant.toFixed(2)}</b> 次；若只看发生过跳槽的人，人均约 <b>${avgTransitionsPerJobChanger.toFixed(2)}</b> 次。`,
-            `<b>健康度冠军</b>：E${topHealth.employerId}（${topHealth.businessType}），健康度 <b>${topHealth.avgHealth.toFixed(3)}</b>，平均员工 ${topHealth.avgEmployees.toFixed(1)} 人，流动率仅 <b>${(topHealth.avgTurnover*100).toFixed(1)}%</b>。`,
-            `<b>健康度垫底</b>：E${bottomHealth.employerId}（${bottomHealth.businessType}），健康度 <b>${bottomHealth.avgHealth.toFixed(3)}</b>，高风险企业之一。`,
-            `<b>流动率分化</b>：最高流动率企业 E${topTurn.employerId}（${(topTurn.avgTurnover*100).toFixed(1)}%），最低 E${bottomTurn.employerId}（${(bottomTurn.avgTurnover*100).toFixed(2)}%），${turnoverGapText}。`,
-            `<b>跳槽高度集中在初始化阶段</b>：${peakMonth[0]} 月出现 <b class="highlight">${peakMonth[1]} 次</b>跳槽，占全样本的 <b>${peakShare.toFixed(0)}%</b>；到 2022-04 仅剩 3 次，说明地图与桑基图更适合被解读为<b>启动期岗位重分配快照</b>，而不是持续性的全年流动模式。`,
-            `<b>跨企业跳槽为主</b>：${jobChange} 次跨企业跳槽（占 <b>${jobChangePct.toFixed(1)}%</b>），${sameEmp} 次同企业换岗（占 <b>${sameEmpPct.toFixed(1)}%</b>）。样本中几乎没有失业/再就业转换，说明数据集并未重点模拟真实世界的失业波动。`,
-            `<b>空间图的正确读法</b>：左侧地图默认展示 <b>${flowMonth}</b> 的高强度路径，用于交代启动期主走向；点击企业后切换为该企业的专属流入/流出，不宜将局部路径直接外推为全年持续存在的“异常走廊”。`,
-            latestNetText,
+            // 1. 各类雇主的健康状况（基于 5 类企业健康度箱线图）
+            `<b>各类雇主的健康状况</b>（基于 5 类企业健康度箱线图）：<br/>
+            &nbsp;&nbsp;• <b>健康梯队</b>（中位 ≥ 0.49）：<b>大型稳定企业</b>（${boxStats["大型稳定企业"].n} 家, 中位 <b>${boxStats["大型稳定企业"].median.toFixed(3)}</b>）+ <b>高薪高学历型企业</b>（${boxStats["高薪高学历型企业"].n} 家, 中位 <b>${boxStats["高薪高学历型企业"].median.toFixed(3)}</b>）；<br/>
+            &nbsp;&nbsp;• <b>中间梯队</b>（中位 0.42~0.45）：<b>一般企业</b>（${boxStats["一般企业"].n} 家, 中位 <b>${boxStats["一般企业"].median.toFixed(3)}</b>）+ <b>劳动力密集型企业</b>（${boxStats["劳动力密集型企业"].n} 家, 中位 <b>${boxStats["劳动力密集型企业"].median.toFixed(3)}</b>）；<br/>
+            &nbsp;&nbsp;• <b>风险梯队</b>（中位 < 0.40）：<b>高风险企业</b>（${boxStats["高风险企业"].n} 家, 中位 <b>${boxStats["高风险企业"].median.toFixed(3)}</b>）；<br/>
+            &nbsp;&nbsp;• <b>梯队间差距</b>：<b>大型稳定</b> 与 <b>高风险</b> 中位差 <b>${((boxStats["大型稳定企业"].median - boxStats["高风险企业"].median) * 100).toFixed(1)} pp</b>，与 <b>劳动力密集</b> 中位差 <b>${((boxStats["大型稳定企业"].median - boxStats["劳动力密集型企业"].median) * 100).toFixed(1)} pp</b>；<br/>
+            &nbsp;&nbsp;• <b>箱体紧凑度</b>：<b>大型稳定企业</b> IQR <b>${(boxStats["大型稳定企业"].iqr * 100).toFixed(1)} pp</b>（箱体最紧凑, 健康水平最一致）+ <b>一般企业</b> IQR <b>${(boxStats["一般企业"].iqr * 100).toFixed(1)} pp</b>（箱体最宽, 内部分化最严重）。`,
+
+            // 2. 健康度与流动性负相关（Top 5 vs Bottom 5 平均流动率）
+            `<b>健康度与流动性负相关</b>：<b class="highlight">流动性越小，健康度越高</b>。<br/>
+            &nbsp;&nbsp;• 健康度 <b>Top 5</b> 平均流动率仅 <b>${top5AvgT.toFixed(2)}%</b>，其中 <b>${top5Zero}</b> 家在 14 个月窗口内完全无人员流动；<br/>
+            &nbsp;&nbsp;• 健康度 <b>Bottom 5</b> 平均流动率高达 <b>${bot5AvgT.toFixed(1)}%</b>，最高者 <b>E835</b> 流动率达 <b>400%</b>，与 Top 5 相差约 <b>${topBotRatio.toFixed(0)} 倍</b>。`,
+
+            // 3. 健康度冠军与垫底
+            `<b>健康度冠军与垫底</b>：<br/>
+            &nbsp;&nbsp;• <b class="highlight">健康度冠军 E${topHealth.employerId}</b>（${topHealth.businessType}），健康度 <b>${topHealth.avgHealth.toFixed(3)}</b>、平均员工 <b>${topHealth.avgEmployees.toFixed(1)} 人</b>、流动率 <b>${(topHealth.avgTurnover*100).toFixed(1)}%</b>；<br/>
+            &nbsp;&nbsp;• <b class="highlight">健康度垫底 E${bottomHealth.employerId}</b>（${bottomHealth.businessType}），健康度 <b>${bottomHealth.avgHealth.toFixed(3)}</b>、平均员工 <b>${bottomHealth.avgEmployees.toFixed(1)} 人</b>、流动率 <b>${(bottomHealth.avgTurnover*100).toFixed(1)}%</b>。`,
+
+            // 4. 人才流动结构
+            `<b>人才流动结构</b>：主要流向为 <b>${topPair[0]}</b>，共 <b>${topPair[1]}</b> 人次（占 ${(topPair[1]/totalFlowCount*100).toFixed(1)}%）；次要流向为 <b>${secondPair[0]}</b>，<b>${secondPair[1]}</b> 人次（占 ${(secondPair[1]/totalFlowCount*100).toFixed(1)}%）。大型稳定企业构成低流动圈层，<b>${stableEmps.length}</b> 家平均流动率仅 <b>${stableAvg.toFixed(2)}%</b>，其中 <b>${stableZero}</b> 家在 14 个月窗口内完全无人员流动。`,
+
+            // 5. 跳槽高度集中于初始化阶段 + 跨企业为主
+            `<b>跳槽高度集中于初始化阶段，且以跨企业为主</b>：${peakMonth[0]} 月单月出现 <b class="highlight">${peakMonth[1]}</b> 次跳槽（占全样本 <b class="highlight">${peakShare.toFixed(0)}%</b>），其中 <b>${jobChange}</b> 次（<b>${jobChangePct.toFixed(1)}%</b>）为跨企业跳槽，仅 <b>${sameEmp}</b> 次为同企业换岗（<b>${sameEmpPct.toFixed(1)}%</b>）。地图与桑基图所呈现的应为 <b>启动期岗位重分配快照</b>，样本中 <b class="highlight">几乎不存在失业/再就业转换</b>。`,
+
+            // 6. 空间混合性
+            `<b>空间混合性</b>：不同企业在地图上的分布存在较强的 <b class="highlight">混合性</b>，区位<b class="highlight">并非</b>解释就业流动与企业状态差异的 <b>首要因素</b>。`,
+
+            // 7. Q3 结论
+            `<b>Q3 结论</b>：<br/>
+            &nbsp;&nbsp;• <b>各类雇主的健康状况</b>：基于 5 类企业健康度箱线图（中位由高到低），<b>大型稳定企业</b>（中位 <b>${boxStats["大型稳定企业"].median.toFixed(3)}</b>）+ <b>高薪高学历型企业</b>（中位 <b>${boxStats["高薪高学历型企业"].median.toFixed(3)}</b>）构成 <b class="highlight">健康梯队</b>；<b>劳动力密集型企业</b>（中位 <b>${boxStats["劳动力密集型企业"].median.toFixed(3)}</b>）+ <b>高风险企业</b>（中位 <b>${boxStats["高风险企业"].median.toFixed(3)}</b>）构成 <b class="highlight">风险梯队</b>；<b>一般企业</b>居中（中位 <b>${boxStats["一般企业"].median.toFixed(3)}</b>, IQR <b>${(boxStats["一般企业"].iqr * 100).toFixed(1)} pp</b>, <b>内部分化最严重</b>）。<b class="highlight">健康状况与人员流动性之间存在显著关联</b>——大型稳定 + 高薪高学历型企业健康度更高、员工更稳定、流动率更低（0~1%）；高风险、劳密与部分一般企业健康度偏低、流动率偏高。<br/>
+            &nbsp;&nbsp;• <b>就业模式</b>：人才流动主要发生在 <b>一般企业之间</b>，并整体呈现 <b>从高风险企业等不稳定企业流向相对更稳定企业</b> 的趋势，说明岗位正在向更稳定的企业部门集中；样本中 <b class="highlight">几乎不存在失业/再就业转换</b>。<br/>
+            &nbsp;&nbsp;• <b>空间分布</b>：<b>不同繁荣度的企业</b>在地图上的分布存在较强的 <b class="highlight">混合性</b>，因此 <b>区位并非解释就业流动和企业状态差异的首要因素</b>。`,
         ];
 
         const html = insights.map((t, i) => `

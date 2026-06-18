@@ -35,13 +35,14 @@ const chartIds = [
     { panel: 'q2', id: 'chart-q2-groupscatter', name: 'q2-groupscatter' },
     { panel: 'q2', id: 'chart-q2-balance', name: 'q2-balance' },
     { panel: 'q2', id: 'chart-q2-status', name: 'q2-status' },
-    { panel: 'q2', id: 'chart-q2-heatmap', name: 'q2-heatmap' },
+    { panel: 'q2', id: 'chart-q2-vulnerable', name: 'q2-vulnerable' },
     { panel: 'q3', id: 'chart-q3-flowmap', name: 'q3-flowmap-basemap' },
     { panel: 'q3', id: 'chart-q3-healthscatter', name: 'q3-healthscatter' },
     { panel: 'q3', id: 'chart-q3-monthflow', name: 'q3-monthflow' },
     { panel: 'q3', id: 'chart-q3-healthrank', name: 'q3-healthrank' },
     { panel: 'q3', id: 'chart-q3-transitiontype', name: 'q3-transitiontype' },
     { panel: 'q3', id: 'chart-q3-transitiontime', name: 'q3-transitiontime' },
+    { panel: 'q3', id: 'chart-q3-healthboxplot', name: 'q3-healthboxplot' },
     { panel: 'overview', id: 'chart-overview-trend', name: 'overview-trend' },
     { panel: 'overview', id: 'chart-overview-biztype', name: 'overview-biztype' }
 ];

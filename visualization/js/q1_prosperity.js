@@ -117,13 +117,13 @@ const Q1Prosperity = (() => {
         });
     }
 
-    // 2. 衰退 Bottom 15
+    // 2. 衰退 Bottom 10
     function renderBottomChart() {
         const c = Utils.initChart("chart-q1-bottom");
         if (!c) return;
         charts.push(c);
 
-        const bot = dataStore.bottomProsperity.slice(0, 15);
+        const bot = dataStore.bottomProsperity.slice(0, 10);
         const ids = bot.map(d => "E" + d.employerId);
         const scores = bot.map(d => d.avgProsperity);
         const bizTypes = bot.map(d => d.businessType);
@@ -519,9 +519,9 @@ const Q1Prosperity = (() => {
         const bot5AvgEmp = (bot5.reduce((s, x) => s + x.avgEmployees, 0) / 5);
         const bot5AvgWage = (bot5.reduce((s, x) => s + x.avgHourlyRate, 0) / 5);
 
-        // 5 类企业数量
-        const allEmps = dataStore.employers;
-        const typeCount = (t) => allEmps.filter(e => e.businessType === t).length;
+        // 5 类企业数量（与象限/箱线图保持一致：使用 emMonthly 聚合后的 251 家）
+        const summary = aggregateByEmployer();
+        const typeCount = (t) => summary.filter(e => e.businessType === t).length;
         const stableCount = typeCount("大型稳定企业");
         const highWageCount = typeCount("高薪高学历型企业");
         const highRiskCount = typeCount("高风险企业");
@@ -540,7 +540,7 @@ const Q1Prosperity = (() => {
             &nbsp;&nbsp;• <b class="highlight">结论：繁荣与困难企业极化显著，差距悬殊且高度集中在规模与工资上。</b>`,
 
             // 2. 类型分布 + 极值
-            `<b>类型分布</b>：${normalCount} 家一般企业、${stableCount} 家大型稳定企业、${highWageCount} 家高薪高学历型企业、${laborCount} 家劳动力密集型企业、${highRiskCount} 家高风险企业；最高繁荣度 <b>${globalMax.toFixed(3)}</b>，最低繁荣度 <b>${globalMin.toFixed(3)}</b>，反映 Engament 企业繁荣存在 <b class="highlight">明显两极分化</b>。`,
+            `<b>类型分布</b>：${normalCount} 家一般企业、${stableCount} 家大型稳定企业、${highWageCount} 家高薪高学历型企业、${laborCount} 家劳动力密集型企业、${highRiskCount} 家高风险企业；最高繁荣度 <b>${globalMax.toFixed(3)}</b>，最低繁荣度 <b>${globalMin.toFixed(3)}</b>，反映 Engagement 企业繁荣存在 <b class="highlight">明显两极分化</b>。`,
 
             // 3. 象限分析
             `<b>象限分析</b>：<br/>

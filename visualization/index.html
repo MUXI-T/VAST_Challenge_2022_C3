@@ -112,16 +112,18 @@
                 <p>由于原始数据不包含营业额，本研究构建 <b>代理繁荣度（ProsperityScore）</b>：
                 <code>0.20·岗位规模 + 0.20·员工规模 + 0.20·工资水平 + 0.15·岗位质量 + 0.15·增长 + 0.10·稳定性</code>，
                 并结合 <b>流动率</b>、<b>健康度</b>、<b>企业分类</b> 三类辅助指标，回答企业经济表现问题。</p>
+                <p class="panel-note"><b>数据范围说明</b>：Q1 所有图表均基于 <b>251 家有 emMonthly 月度记录</b>的企业，其中 65 家大型稳定、30 家高薪高学历、133 家一般企业、13 家劳动力密集、10 家高风险。
+                缺失的 2 家均为"一般企业"——它们只出现在 2022-03 启动月（仅 1 月记录），未进入 14 月跨月平均，故不纳入横截面 Q1 分析。</p>
             </div>
 
             <div class="chart-row two-col">
                 <div class="chart-box">
-                    <div class="chart-title">🥇 繁荣度 Top 15 企业</div>
+                    <div class="chart-title">🥇 繁荣度 Top 10 企业</div>
                     <div class="chart-legend" id="legend-q1-top"></div>
                     <div class="chart-canvas" id="chart-q1-top"></div>
                 </div>
                 <div class="chart-box">
-                    <div class="chart-title">📉 衰退企业 Bottom 15</div>
+                    <div class="chart-title">📉 衰退企业 Bottom 10</div>
                     <div class="chart-legend" id="legend-q1-bottom"></div>
                     <div class="chart-canvas" id="chart-q1-bottom"></div>
                 </div>
